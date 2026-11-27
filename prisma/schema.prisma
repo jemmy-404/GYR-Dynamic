@@ -1,0 +1,111 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Admin {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("ADMIN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Booking {
+  id            String   @id @default(uuid())
+  name          String
+  email         String
+  phone         String?
+  company       String?
+  website       String?
+  service       String?
+  notes         String?
+  date          String   // Format: YYYY-MM-DD
+  time          String   // Format: HH:mm
+  timezone      String   @default("UTC")
+  status        String   @default("PENDING") // PENDING, CONFIRMED, COMPLETED, CANCELLED
+  googleEventId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model PortfolioItem {
+  id            String   @id @default(uuid())
+  titleEn       String
+  titleAr       String
+  category      String   // Commercial, 3D Animation, UGC, Brand Film, Social, Identity
+  descriptionEn String?
+  descriptionAr String?
+  videoUrl      String
+  posterUrl     String?
+  client        String?
+  featured      Boolean  @default(false)
+  order         Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Service {
+  id            String   @id @default(uuid())
+  slug          String   @unique
+  titleEn       String
+  titleAr       String
+  taglineEn     String?
+  taglineAr     String?
+  descriptionEn String
+  descriptionAr String
+  pointsEn      String   // JSON string of bullet points
+  pointsAr      String   // JSON string of bullet points
+  icon          String   // Lucide icon name
+  order         Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Faq {
+  id         String   @id @default(uuid())
+  questionEn String
+  questionAr String
+  answerEn   String
+  answerAr   String
+  category   String   @default("General")
+  order      Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model SocialLink {
+  id       String  @id @default(uuid())
+  platform String  // WhatsApp, Instagram, LinkedIn, Facebook, TikTok, Behance, YouTube, X
+  url      String
+  labelEn  String
+  labelAr  String
+  icon     String
+  isActive Boolean @default(true)
+  order    Int     @default(0)
+}
+
+model SiteSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+model AvailableSlot {
+  id          String  @id @default(uuid())
+  dayOfWeek   Int     // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+  startTime   String  // e.g. "10:00"
+  endTime     String  // e.g. "18:00"
+  slotDuration Int    @default(30) // in minutes
+  isActive    Boolean @default(true)
+}
