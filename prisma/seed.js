@@ -2,8 +2,20 @@ const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 
 const prisma = new PrismaClient();
+const isIfEmpty = process.argv.includes('--if-empty');
 
 async function main() {
+  if (isIfEmpty) {
+    const [adminCount, serviceCount] = await Promise.all([
+      prisma.admin.count(),
+      prisma.service.count(),
+    ]);
+    if (adminCount > 0 || serviceCount > 0) {
+      console.log('Database already contains data; skipping initial seed.');
+      return;
+    }
+  }
+
   console.log('Seeding initial data for GYR Studio...');
 
   // 1. Create Default Admin
