@@ -1,18 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { filterPublicSettings } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const settings = await prisma.siteSetting.findMany();
+    const [session, settings] = await Promise.all([
+      getSession(),
+      prisma.siteSetting.findMany(),
+    ]);
     const settingsMap: Record<string, string> = {};
     settings.forEach((s) => {
       settingsMap[s.key] = s.value;
     });
 
-    return NextResponse.json({ success: true, settings: settingsMap });
+    return NextResponse.json({
+      success: true,
+      settings: session ? settingsMap : filterPublicSettings(settingsMap),
+    });
   } catch (error) {
     return NextResponse.json({ success: false, error: "Failed to load settings" }, { status: 500 });
   }

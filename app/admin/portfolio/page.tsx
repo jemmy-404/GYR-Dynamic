@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Film, Plus, Edit2, Trash2, X, Star, ExternalLink } from "lucide-react";
+import { parseVideoSource } from "@/lib/video";
 
 interface PortfolioItem {
   id: string;
@@ -165,33 +166,59 @@ export default function PortfolioManagerPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="glass rounded-2xl overflow-hidden border border-white/10 flex flex-col justify-between group hover:border-gold/40 transition-all shadow-xl"
-            >
-              {/* Thumbnail / Video Preview */}
-              <div className="relative aspect-video bg-black overflow-hidden">
-                {item.posterUrl ? (
-                  <img
-                    src={item.posterUrl}
-                    alt={item.titleEn}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted text-xs">
-                    No Poster
+          {items.map((item) => {
+            const videoSource = parseVideoSource(item.videoUrl, item.posterUrl);
+            const previewImage =
+              item.posterUrl ||
+              videoSource.hdThumbnailUrl ||
+              videoSource.thumbnailUrl;
+
+            return (
+              <div
+                key={item.id}
+                className="glass rounded-2xl overflow-hidden border border-white/10 flex flex-col justify-between group hover:border-gold/40 transition-all shadow-xl"
+              >
+                {/* Thumbnail / Video Preview */}
+                <div className="relative aspect-video bg-black overflow-hidden">
+                  {previewImage ? (
+                    <img
+                      src={previewImage}
+                      alt={item.titleEn}
+                      onError={(e) => {
+                        if (
+                          videoSource.thumbnailUrl &&
+                          e.currentTarget.src !== videoSource.thumbnailUrl
+                        ) {
+                          e.currentTarget.src = videoSource.thumbnailUrl;
+                        }
+                      }}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  ) : (
+                    <video
+                      src={item.videoUrl}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+                  <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                    <span className="px-2 py-1 rounded-md bg-black/70 backdrop-blur-md text-[10px] font-bold text-gold uppercase border border-gold/20">
+                      {item.category}
+                    </span>
+                    {videoSource.kind === "youtube" && (
+                      <span className="px-2 py-1 rounded-md bg-red-600/90 text-[10px] font-bold text-white uppercase">
+                        YouTube
+                      </span>
+                    )}
                   </div>
-                )}
-                <div className="absolute top-3 left-3 px-2 py-1 rounded-md bg-black/70 backdrop-blur-md text-[10px] font-bold text-gold uppercase border border-gold/20">
-                  {item.category}
+                  {item.featured && (
+                    <div className="absolute top-3 right-3 p-1 rounded-md bg-gold text-black">
+                      <Star className="w-3.5 h-3.5 fill-current" />
+                    </div>
+                  )}
                 </div>
-                {item.featured && (
-                  <div className="absolute top-3 right-3 p-1 rounded-md bg-gold text-black">
-                    <Star className="w-3.5 h-3.5 fill-current" />
-                  </div>
-                )}
-              </div>
 
               {/* Body */}
               <div className="p-5 flex-1 flex flex-col justify-between">
@@ -239,7 +266,8 @@ export default function PortfolioManagerPage() {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -315,19 +343,23 @@ export default function PortfolioManagerPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted mb-1">Direct Video URL (MP4 / WebM / Cloudflare) *</label>
+                <label className="block text-xs font-medium text-muted mb-1">
+                  Video URL (YouTube / YouTube Shorts / Direct MP4 or WebM) *
+                </label>
                 <input
                   type="url"
                   required
                   value={videoUrl}
                   onChange={(e) => setVideoUrl(e.target.value)}
-                  placeholder="https://.../video.mp4"
+                  placeholder="https://www.youtube.com/watch?v=... or https://.../video.mp4"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-light text-xs focus:outline-none focus:border-gold"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted mb-1">Poster Image URL (Thumbnail)</label>
+                <label className="block text-xs font-medium text-muted mb-1">
+                  Poster Image URL (Optional — auto-detected for YouTube)
+                </label>
                 <input
                   type="url"
                   value={posterUrl}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Settings, Save, Calendar, Globe, Phone, Mail, CheckCircle2 } from "lucide-react";
+import { Settings, Save, Calendar, Globe, Phone, CheckCircle2, Send, Eye, EyeOff, AlertCircle } from "lucide-react";
 
 export default function SettingsManagerPage() {
   const [settings, setSettings] = useState<Record<string, string>>({
@@ -10,6 +10,9 @@ export default function SettingsManagerPage() {
     email: "hello@gyrstudio.com",
     google_calendar_id: "primary",
     google_calendar_sync_enabled: "true",
+    telegram_enabled: "true",
+    telegram_bot_token: "",
+    telegram_chat_id: "",
     site_title_en: "GYR Studio | Creative Production, Branding & Growth",
     site_title_ar: "GYR Studio | استوديو الإنتاج الإبداعي والهوية وصناعة المحتوى",
     site_desc_en: "From concept to market success. Integrated creative strategy, branding, AI/3D video production, paid ads, and web design for ambitious brands.",
@@ -23,6 +26,9 @@ export default function SettingsManagerPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
+  const [showBotToken, setShowBotToken] = useState(false);
+  const [testingTelegram, setTestingTelegram] = useState(false);
+  const [telegramTestStatus, setTelegramTestStatus] = useState<{ ok: boolean; message: string } | null>(null);
 
   useEffect(() => {
     fetch("/api/settings")
@@ -60,6 +66,40 @@ export default function SettingsManagerPage() {
       console.error(err);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleTestTelegram = async () => {
+    setTestingTelegram(true);
+    setTelegramTestStatus(null);
+    try {
+      const res = await fetch("/api/settings/test-telegram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          botToken: settings.telegram_bot_token,
+          chatId: settings.telegram_chat_id,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setTelegramTestStatus({
+          ok: true,
+          message: data.message || "Test message sent to Telegram!",
+        });
+      } else {
+        setTelegramTestStatus({
+          ok: false,
+          message: data.error || "Failed to send test message.",
+        });
+      }
+    } catch {
+      setTelegramTestStatus({
+        ok: false,
+        message: "Network error while testing Telegram connection.",
+      });
+    } finally {
+      setTestingTelegram(false);
     }
   };
 
@@ -197,7 +237,104 @@ export default function SettingsManagerPage() {
           </div>
         </div>
 
-        {/* 3. Search Engine Optimization (SEO) */}
+        {/* 3. Telegram Lead Notifications */}
+        <div className="glass p-6 sm:p-8 rounded-3xl border border-white/10 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center">
+                <Send className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-light uppercase tracking-wider">
+                  Telegram Lead Notifications
+                </h3>
+                <p className="text-xs text-muted">
+                  Receive instant lead details on Telegram whenever a visitor submits a consultation booking.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleTestTelegram}
+              disabled={testingTelegram}
+              className="btn-ghost px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 self-start sm:self-auto disabled:opacity-50"
+            >
+              <Send className="w-3.5 h-3.5 text-sky-400" />
+              <span>{testingTelegram ? "Sending Test…" : "Send Test Message"}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+            <div>
+              <label className="block text-xs font-medium text-muted mb-1">Lead Alerts Status</label>
+              <select
+                value={settings.telegram_enabled || "true"}
+                onChange={(e) => handleChange("telegram_enabled", e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-light text-xs focus:outline-none focus:border-gold"
+              >
+                <option value="true">Enabled (Send New Leads)</option>
+                <option value="false">Disabled</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-muted mb-1">Telegram Bot Token (@BotFather)</label>
+              <div className="relative">
+                <input
+                  type={showBotToken ? "text" : "password"}
+                  value={settings.telegram_bot_token || ""}
+                  onChange={(e) => handleChange("telegram_bot_token", e.target.value)}
+                  placeholder="123456789:AAH..."
+                  autoComplete="off"
+                  className="w-full pl-3.5 pr-9 py-2.5 rounded-xl bg-black/50 border border-white/10 text-light text-xs focus:outline-none focus:border-gold"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowBotToken((v) => !v)}
+                  aria-label={showBotToken ? "Hide token" : "Show token"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-light"
+                >
+                  {showBotToken ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-muted mb-1">Target Chat ID / Group ID</label>
+              <input
+                type="text"
+                value={settings.telegram_chat_id || ""}
+                onChange={(e) => handleChange("telegram_chat_id", e.target.value)}
+                placeholder="e.g. 123456789 or -1001234567890"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-light text-xs focus:outline-none focus:border-gold"
+              />
+            </div>
+          </div>
+
+          {telegramTestStatus && (
+            <div
+              className={`flex items-center gap-2 p-3 rounded-xl text-xs font-semibold border ${
+                telegramTestStatus.ok
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                  : "bg-red-500/10 border-red-500/30 text-red-400"
+              }`}
+            >
+              {telegramTestStatus.ok ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0" />
+              )}
+              <span>{telegramTestStatus.message}</span>
+            </div>
+          )}
+
+          <div className="p-3.5 rounded-xl bg-white/5 text-xs text-muted leading-relaxed">
+            💡 <strong>Quick setup:</strong> Create a bot with <code>@BotFather</code> on Telegram to get your Bot Token, send <code>/start</code> to your bot (or add it to a leads group/channel), enter the Chat ID, click <strong>Save All Settings</strong>, then test with <strong>Send Test Message</strong>.
+          </div>
+        </div>
+
+        {/* 4. Search Engine Optimization (SEO) */}
         <div className="glass p-6 sm:p-8 rounded-3xl border border-white/10 space-y-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center">
@@ -281,7 +418,7 @@ export default function SettingsManagerPage() {
           </div>
         </div>
 
-        {/* 4. Hero Showreel Dynamic Media */}
+        {/* 5. Hero Showreel Dynamic Media */}
         <div className="glass p-6 sm:p-8 rounded-3xl border border-white/10 space-y-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-9 h-9 rounded-xl bg-gold/10 text-gold flex items-center justify-center">
@@ -299,12 +436,12 @@ export default function SettingsManagerPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             <div>
-              <label className="block text-xs font-medium text-muted mb-1">Hero Showreel Video URL (MP4)</label>
+              <label className="block text-xs font-medium text-muted mb-1">Hero Showreel Video URL (MP4 / YouTube)</label>
               <input
                 type="url"
                 value={settings.hero_video_url || ""}
                 onChange={(e) => handleChange("hero_video_url", e.target.value)}
-                placeholder="https://.../showreel.mp4"
+                placeholder="https://.../showreel.mp4 or YouTube URL"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-light text-xs focus:outline-none focus:border-gold"
               />
             </div>

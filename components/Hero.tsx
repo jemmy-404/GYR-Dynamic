@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform, useSpring } from "framer-motion";
 import { dictionary, Locale } from "@/lib/dictionary";
+import { parseVideoSource } from "@/lib/video";
 import {
   Play,
   Pause,
@@ -80,6 +81,19 @@ export default function Hero({
   const finalPoster =
     posterUrl ||
     "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80";
+
+  const videoSource = parseVideoSource(finalVideo, posterUrl);
+  const [ytActive, setYtActive] = useState(false);
+  const [ytThumb, setYtThumb] = useState(
+    videoSource.hdThumbnailUrl || videoSource.thumbnailUrl || finalPoster
+  );
+
+  useEffect(() => {
+    setYtActive(false);
+    setYtThumb(
+      videoSource.hdThumbnailUrl || videoSource.thumbnailUrl || finalPoster
+    );
+  }, [videoSource.hdThumbnailUrl, videoSource.thumbnailUrl, finalPoster]);
 
   return (
     <section
@@ -204,16 +218,54 @@ export default function Hero({
 
               {/* Video Container inside phone frame */}
               <div className="relative w-full h-full rounded-[28px] overflow-hidden bg-black flex items-center justify-center">
-                <video
-                  ref={videoRef}
-                  src={finalVideo}
-                  poster={finalPoster}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="w-full h-full object-cover"
-                />
+                {videoSource.kind === "youtube" && videoSource.embedAutoplayUrl ? (
+                  ytActive ? (
+                    <iframe
+                      src={videoSource.embedAutoplayUrl}
+                      title="GYR Studio Showreel"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                      className="w-full h-full border-0"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setYtActive(true)}
+                      aria-label={isRtl ? "تشغيل فيديو الاستوديو" : "Play GYR Showreel"}
+                      className="relative w-full h-full group/yt cursor-pointer"
+                    >
+                      <img
+                        src={ytThumb}
+                        alt="GYR Showreel preview"
+                        width={320}
+                        height={569}
+                        onError={() => {
+                          const fallback = videoSource.thumbnailUrl || finalPoster;
+                          if (ytThumb !== fallback) setYtThumb(fallback);
+                        }}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                        <span className="w-14 h-14 rounded-full bg-gold/95 text-black flex items-center justify-center shadow-xl group-hover/yt:scale-105 transition-transform">
+                          <Play className="w-6 h-6 fill-current ml-0.5" />
+                        </span>
+                      </div>
+                    </button>
+                  )
+                ) : (
+                  <video
+                    ref={videoRef}
+                    src={finalVideo}
+                    poster={finalPoster}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    width={320}
+                    height={569}
+                    className="w-full h-full object-cover"
+                  />
+                )}
 
                 {/* Overlaid Badges */}
                 <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
@@ -223,32 +275,34 @@ export default function Hero({
                   <div className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping" />
                 </div>
 
-                {/* Play / Mute Controls */}
-                <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between">
-                  <button
-                    onClick={togglePlay}
-                    className="p-2.5 rounded-full bg-black/70 hover:bg-gold text-white hover:text-black backdrop-blur-md transition-all shadow-lg"
-                    aria-label="Play/Pause"
-                  >
-                    {isPlaying ? (
-                      <Pause className="w-4 h-4" />
-                    ) : (
-                      <Play className="w-4 h-4 ml-0.5" />
-                    )}
-                  </button>
+                {/* Play / Mute Controls (for direct video files) */}
+                {videoSource.kind === "direct" && (
+                  <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between">
+                    <button
+                      onClick={togglePlay}
+                      className="p-2.5 rounded-full bg-black/70 hover:bg-gold text-white hover:text-black backdrop-blur-md transition-all shadow-lg"
+                      aria-label="Play/Pause"
+                    >
+                      {isPlaying ? (
+                        <Pause className="w-4 h-4" />
+                      ) : (
+                        <Play className="w-4 h-4 ml-0.5" />
+                      )}
+                    </button>
 
-                  <button
-                    onClick={toggleMute}
-                    className="p-2.5 rounded-full bg-black/70 hover:bg-gold text-white hover:text-black backdrop-blur-md transition-all shadow-lg"
-                    aria-label="Mute/Unmute"
-                  >
-                    {isMuted ? (
-                      <VolumeX className="w-4 h-4" />
-                    ) : (
-                      <Volume2 className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
+                    <button
+                      onClick={toggleMute}
+                      className="p-2.5 rounded-full bg-black/70 hover:bg-gold text-white hover:text-black backdrop-blur-md transition-all shadow-lg"
+                      aria-label="Mute/Unmute"
+                    >
+                      {isMuted ? (
+                        <VolumeX className="w-4 h-4" />
+                      ) : (
+                        <Volume2 className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </motion.div>

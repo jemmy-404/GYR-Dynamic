@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { generateGoogleCalendarUrl, generateIcsContent } from "@/lib/googleCalendar";
 import { getSession } from "@/lib/auth";
+import { sendBookingLeadToTelegram } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +70,27 @@ export async function POST(req: NextRequest) {
       durationMinutes: 30,
       location: "Google Meet / Video Call",
     });
+
+    // Forward lead notification to Telegram (awaited before serverless response ends; failures never block booking)
+    try {
+      const tgResult = await sendBookingLeadToTelegram({
+        name,
+        email,
+        phone,
+        company,
+        website,
+        service,
+        notes,
+        date,
+        time,
+        timezone,
+      });
+      if (!tgResult.sent && !tgResult.skipped && tgResult.error) {
+        console.warn("Telegram notification failed:", tgResult.error);
+      }
+    } catch (tgErr) {
+      console.warn("Telegram notification exception:", tgErr);
+    }
 
     return NextResponse.json({
       success: true,

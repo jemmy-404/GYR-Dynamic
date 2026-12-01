@@ -11,7 +11,7 @@ export const dictionary = {
       faq: "FAQ",
       bookCall: "Book a Consultation",
       admin: "Admin",
-      switchLang: "العربية",
+      switchLang: "AR",
     },
     hero: {
       eyebrow: "Integrated Creative Studio · Brand Growth",
@@ -137,7 +137,7 @@ export const dictionary = {
       faq: "الأسئلة الشائعة",
       bookCall: "احجز استشارة مجانية",
       admin: "لوحة التحكم",
-      switchLang: "English",
+      switchLang: "EN",
     },
     hero: {
       eyebrow: "استوديو إبداعي متكامل · صناعة المحتوى ونمو البراندات",

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { dictionary, Locale } from "@/lib/dictionary";
-import { Menu, X, Globe, UserCheck } from "lucide-react";
+import { Menu, X, Globe } from "lucide-react";
 
 interface NavbarProps {
   locale: Locale;
@@ -77,24 +77,16 @@ export default function Navbar({ locale, setLocale }: NavbarProps) {
           >
             <span>{t.bookCall}</span>
           </Link>
-
-          {/* Admin shortcut */}
-          <Link
-            href="/admin"
-            className="p-2 text-muted hover:text-gold hover:bg-white/5 rounded-full border border-white/10 transition-colors"
-            title={t.admin}
-          >
-            <UserCheck className="w-4 h-4" />
-          </Link>
         </div>
 
         {/* Mobile Menu Button */}
         <div className="flex md:hidden items-center gap-2">
           <button
             onClick={toggleLanguage}
-            className="p-2 text-xs font-bold rounded-full bg-white/5 text-gold border border-white/10"
+            className="px-2.5 py-1.5 text-xs font-bold rounded-full bg-white/5 text-gold border border-white/10"
+            title="Toggle Language"
           >
-            {locale === "en" ? "عربي" : "EN"}
+            {t.switchLang}
           </button>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -152,13 +144,6 @@ export default function Navbar({ locale, setLocale }: NavbarProps) {
               className="btn-gold py-3 text-center text-sm rounded-full font-bold uppercase tracking-wider"
             >
               {t.bookCall}
-            </Link>
-            <Link
-              href="/admin"
-              onClick={() => setMobileMenuOpen(false)}
-              className="btn-ghost py-2 text-center text-xs rounded-full font-medium"
-            >
-              {t.admin}
             </Link>
           </div>
         </div>

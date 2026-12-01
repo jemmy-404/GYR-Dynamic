@@ -389,6 +389,9 @@ async function main() {
     { key: 'site_desc_ar', value: 'بنربط الفكرة بالمحتوى والتصميم والتنفيذ حتى النجاح. استوديو متكامل يخدم البراندات في الهوية البصرية، إنتاج الفيديو، الإعلانات الممولة، وتصميم المواقع.', description: 'Site Description AR' },
     { key: 'hero_video_url', value: 'https://assets.mixkit.co/videos/preview/mixkit-fashion-model-in-neon-light-39875-large.mp4', description: 'Hero Showreel Video URL' },
     { key: 'hero_poster_url', value: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80', description: 'Hero Showreel Poster URL' },
+    { key: 'telegram_enabled', value: 'true', description: 'Enable Telegram lead notifications' },
+    { key: 'telegram_bot_token', value: '', description: 'Telegram Bot Token from @BotFather' },
+    { key: 'telegram_chat_id', value: '', description: 'Telegram destination Chat or Channel ID' },
   ];
 
   for (const s of settings) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
   motion,
@@ -9,6 +9,7 @@ import {
   AnimatePresence,
 } from "framer-motion";
 import { dictionary, Locale } from "@/lib/dictionary";
+import { parseVideoSource } from "@/lib/video";
 import { Play, Sparkles, X, ArrowUpRight } from "lucide-react";
 
 export interface PortfolioItem {
@@ -43,10 +44,63 @@ export default function PortfolioSection({
   );
 
   const sectionRef = useRef<HTMLElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const pressedOutsideRef = useRef(false);
+
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ["start end", "end start"],
   });
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (selectedVideo) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [selectedVideo]);
+
+  const isPointerOutsideDialog = (
+    e: React.PointerEvent<HTMLDialogElement>,
+    dialog: HTMLDialogElement
+  ) => {
+    const rect = dialog.getBoundingClientRect();
+    return (
+      e.clientX < rect.left ||
+      e.clientX > rect.right ||
+      e.clientY < rect.top ||
+      e.clientY > rect.bottom
+    );
+  };
+
+  const handleDialogPointerDown = (
+    e: React.PointerEvent<HTMLDialogElement>
+  ) => {
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+    pressedOutsideRef.current = isPointerOutsideDialog(e, e.currentTarget);
+  };
+
+  const handleDialogPointerUp = (e: React.PointerEvent<HTMLDialogElement>) => {
+    if ("closedBy" in HTMLDialogElement.prototype) return;
+    if (
+      pressedOutsideRef.current &&
+      isPointerOutsideDialog(e, e.currentTarget)
+    ) {
+      e.currentTarget.close();
+    }
+    pressedOutsideRef.current = false;
+  };
+
+  const selectedSource = selectedVideo
+    ? parseVideoSource(selectedVideo.videoUrl, selectedVideo.posterUrl)
+    : null;
+  const isWidescreenYouTube =
+    selectedSource?.kind === "youtube" && !selectedSource.isShort;
 
   // Multi-plane scroll parallax between columns
   const oddColY = useTransform(scrollYProgress, [0, 1], [35, -35]);
@@ -181,53 +235,76 @@ export default function PortfolioSection({
         </motion.div>
       </div>
 
-      {/* Video Lightbox Modal with Spring Physics */}
-      <AnimatePresence>
-        {selectedVideo && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setSelectedVideo(null)}
-            className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.88, y: 24 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              transition={{ type: "spring", stiffness: 280, damping: 26 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-md aspect-[9/16] max-h-[85vh] rounded-3xl overflow-hidden glass-gold shadow-2xl flex flex-col"
+      {/* Video Lightbox Modal using native top-layer <dialog> */}
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="portfolio-modal-title"
+        onClose={() => setSelectedVideo(null)}
+        onPointerDown={handleDialogPointerDown}
+        onPointerUp={handleDialogPointerUp}
+        {...({ closedby: "any" } as Record<string, string>)}
+        className={`m-auto bg-transparent p-0 border-0 outline-none max-h-[92dvh] ${
+          isWidescreenYouTube ? "w-[min(92vw,56rem)]" : "w-[min(92vw,28rem)]"
+        }`}
+      >
+        {selectedVideo && selectedSource && (
+          <div className="relative w-full rounded-3xl overflow-hidden glass-gold bg-[#0c0c11] shadow-2xl flex flex-col">
+            <button
+              type="button"
+              onClick={() => dialogRef.current?.close()}
+              aria-label={isAr ? "إغلاق الفيديو" : "Close video"}
+              className="absolute top-3 right-3 z-20 p-2 rounded-full bg-black/75 hover:bg-gold text-white hover:text-black border border-white/15 transition-colors cursor-pointer"
             >
-              <button
-                onClick={() => setSelectedVideo(null)}
-                className="absolute top-4 right-4 z-20 p-2 rounded-full bg-black/60 hover:bg-gold text-white hover:text-black transition-colors"
+              <X className="w-5 h-5" />
+            </button>
+
+            <div
+              className={`w-full bg-black ${
+                isWidescreenYouTube
+                  ? "aspect-video"
+                  : "aspect-[9/16] max-h-[75dvh]"
+              }`}
+            >
+              {selectedSource.kind === "youtube" &&
+              selectedSource.embedAutoplayUrl ? (
+                <iframe
+                  key={selectedVideo.id}
+                  src={selectedSource.embedAutoplayUrl}
+                  title={isAr ? selectedVideo.titleAr : selectedVideo.titleEn}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  className="w-full h-full border-0"
+                />
+              ) : (
+                <video
+                  key={selectedVideo.id}
+                  src={selectedVideo.videoUrl}
+                  poster={selectedVideo.posterUrl || undefined}
+                  controls
+                  autoPlay
+                  playsInline
+                  width={isWidescreenYouTube ? 1280 : 540}
+                  height={isWidescreenYouTube ? 720 : 960}
+                  className="w-full h-full object-cover"
+                />
+              )}
+            </div>
+
+            <div className="p-4 sm:p-5 bg-[#0c0c11]/95 border-t border-white/10">
+              <span className="text-[11px] font-bold text-gold uppercase tracking-wider block mb-1">
+                {selectedVideo.category} ·{" "}
+                {selectedVideo.client || "GYR Studio"}
+              </span>
+              <h1
+                id="portfolio-modal-title"
+                className="text-base font-bold text-light"
               >
-                <X className="w-5 h-5" />
-              </button>
-
-              <video
-                src={selectedVideo.videoUrl}
-                poster={selectedVideo.posterUrl || undefined}
-                controls
-                autoPlay
-                playsInline
-                className="w-full h-full object-cover"
-              />
-
-              <div className="absolute bottom-0 inset-x-0 p-5 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none">
-                <span className="text-[11px] font-bold text-gold uppercase tracking-wider block mb-1">
-                  {selectedVideo.category} ·{" "}
-                  {selectedVideo.client || "GYR Studio"}
-                </span>
-                <h4 className="text-base font-bold text-light">
-                  {isAr ? selectedVideo.titleAr : selectedVideo.titleEn}
-                </h4>
-              </div>
-            </motion.div>
-          </motion.div>
+                {isAr ? selectedVideo.titleAr : selectedVideo.titleEn}
+              </h1>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </dialog>
     </section>
   );
 }
@@ -244,15 +321,23 @@ function ReelCard({
   onSelect: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const source = parseVideoSource(item.videoUrl, item.posterUrl);
+  const [imgSrc, setImgSrc] = useState(
+    source.hdThumbnailUrl || source.thumbnailUrl || ""
+  );
+
+  useEffect(() => {
+    setImgSrc(source.hdThumbnailUrl || source.thumbnailUrl || "");
+  }, [source.hdThumbnailUrl, source.thumbnailUrl]);
 
   const handleMouseEnter = () => {
-    if (videoRef.current) {
+    if (source.kind === "direct" && videoRef.current) {
       videoRef.current.play().catch(() => {});
     }
   };
 
   const handleMouseLeave = () => {
-    if (videoRef.current) {
+    if (source.kind === "direct" && videoRef.current) {
       videoRef.current.pause();
       videoRef.current.currentTime = 0;
     }
@@ -261,22 +346,43 @@ function ReelCard({
   const title = isAr ? item.titleAr : item.titleEn;
 
   return (
-    <div
+    <button
+      type="button"
       onClick={onSelect}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="relative aspect-[9/16] rounded-2xl overflow-hidden glass cursor-pointer group hover:scale-[1.03] hover:border-gold/50 transition-all duration-300 shadow-xl"
+      aria-label={title}
+      className="relative w-full text-start aspect-[9/16] rounded-2xl overflow-hidden glass cursor-pointer group hover:scale-[1.03] hover:border-gold/50 transition-all duration-300 shadow-xl block"
     >
-      <video
-        ref={videoRef}
-        src={item.videoUrl}
-        poster={item.posterUrl || undefined}
-        loop
-        muted
-        playsInline
-        preload="metadata"
-        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-      />
+      {source.kind === "youtube" ? (
+        <img
+          src={imgSrc}
+          alt={title}
+          loading="lazy"
+          width={360}
+          height={640}
+          onError={() => {
+            if (source.thumbnailUrl && imgSrc !== source.thumbnailUrl) {
+              setImgSrc(source.thumbnailUrl);
+            }
+          }}
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+      ) : (
+        <video
+          ref={videoRef}
+          src={item.videoUrl}
+          poster={item.posterUrl || undefined}
+          loop
+          muted
+          playsInline
+          preload="none"
+          width={360}
+          height={640}
+          {...({ loading: "lazy" } as Record<string, string>)}
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+      )}
 
       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
 
@@ -289,8 +395,14 @@ function ReelCard({
         </span>
       </div>
 
-      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-        <div className="w-12 h-12 rounded-full bg-gold/90 text-black flex items-center justify-center shadow-lg transform scale-75 group-hover:scale-100 transition-transform">
+      <div
+        className={`absolute inset-0 flex items-center justify-center transition-opacity ${
+          source.kind === "youtube"
+            ? "opacity-90 group-hover:opacity-100"
+            : "opacity-0 group-hover:opacity-100"
+        }`}
+      >
+        <div className="w-12 h-12 rounded-full bg-gold/90 text-black flex items-center justify-center shadow-lg transform scale-90 group-hover:scale-100 transition-transform">
           <Play className="w-5 h-5 fill-current ml-0.5" />
         </div>
       </div>
@@ -305,6 +417,6 @@ function ReelCard({
           {title}
         </h4>
       </div>
-    </div>
+    </button>
   );
 }

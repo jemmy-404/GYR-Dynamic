@@ -145,7 +145,7 @@ export default function ServicesSection({
                     {isAr ? "الفصل الإبداعي" : "DISCIPLINE CHAPTER"}
                   </span>
                   <span className="font-mono text-sm font-black text-light">
-                    0{activeIndex + 1} / 0{services.length}
+                    {String(activeIndex + 1).padStart(2, "0")} / {String(services.length).padStart(2, "0")}
                   </span>
                 </div>
 
@@ -184,7 +184,7 @@ export default function ServicesSection({
                           <ActiveIcon className="w-9 h-9" />
                         </div>
                         <span className="absolute -top-1 -right-1 px-2.5 py-0.5 rounded-full bg-gold text-black text-xs font-black">
-                          0{activeService.order || activeIndex + 1}
+                          {String(activeService.order || activeIndex + 1).padStart(2, "0")}
                         </span>
                       </div>
 
@@ -295,8 +295,8 @@ export default function ServicesSection({
                         <div>
                           <span className="text-[11px] font-black text-gold uppercase tracking-widest block">
                             {isAr
-                              ? `الخدمة 0${service.order || index + 1}`
-                              : `CHAPTER 0${service.order || index + 1}`}
+                              ? `الخدمة ${String(service.order || index + 1).padStart(2, "0")}`
+                              : `CHAPTER ${String(service.order || index + 1).padStart(2, "0")}`}
                           </span>
                           <h3 className="text-xl sm:text-2xl font-bold text-light">
                             {title}

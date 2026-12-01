@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import { filterPublicSettings } from "@/lib/telegram";
 
 export async function getSiteData() {
   const [services, portfolio, faqs, socials, settingsList] = await Promise.all([
@@ -30,6 +31,6 @@ export async function getSiteData() {
     portfolio,
     faqs,
     socials,
-    settings,
+    settings: filterPublicSettings(settings),
   };
 }

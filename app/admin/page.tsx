@@ -30,17 +30,23 @@ interface BookingItem {
 
 export default function AdminOverviewPage() {
   const [bookings, setBookings] = useState<BookingItem[]>([]);
+  const [serviceCount, setServiceCount] = useState<number>(7);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/bookings")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.bookings) {
-          setBookings(data.bookings);
+    Promise.all([
+      fetch("/api/bookings").then((res) => res.json()),
+      fetch("/api/services").then((res) => res.json()),
+    ])
+      .then(([bookingsData, servicesData]) => {
+        if (bookingsData.success && bookingsData.bookings) {
+          setBookings(bookingsData.bookings);
+        }
+        if (servicesData.success && Array.isArray(servicesData.services)) {
+          setServiceCount(servicesData.services.length);
         }
       })
-      .catch((err) => console.error("Error loading bookings:", err))
+      .catch((err) => console.error("Error loading dashboard data:", err))
       .finally(() => setLoading(false));
   }, []);
 
@@ -114,7 +120,7 @@ export default function AdminOverviewPage() {
               <Briefcase className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-3xl font-black text-purple-400">7</div>
+          <div className="text-3xl font-black text-purple-400">{serviceCount}</div>
           <div className="text-[11px] text-muted mt-1">Active full-funnel solutions</div>
         </div>
       </div>
@@ -241,7 +247,7 @@ export default function AdminOverviewPage() {
           </div>
           <div>
             <h4 className="text-sm font-bold text-light uppercase group-hover:text-purple-400 transition-colors">
-              Update 7 Core Services
+              Manage Studio Services
             </h4>
             <p className="text-xs text-muted mt-1">
               Refine service scopes, bullet points, and bilingual messaging.

@@ -72,10 +72,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { label: "Overview", href: "/admin", icon: LayoutDashboard },
     { label: "Bookings & Calendar", href: "/admin/bookings", icon: Calendar },
     { label: "Portfolio Reels", href: "/admin/portfolio", icon: Film },
-    { label: "7 Core Services", href: "/admin/services", icon: Briefcase },
+    { label: "Studio Services", href: "/admin/services", icon: Briefcase },
     { label: "Socials & WhatsApp", href: "/admin/socials", icon: Share2 },
     { label: "FAQ Manager", href: "/admin/faqs", icon: HelpCircle },
-    { label: "Settings & SEO", href: "/admin/settings", icon: Settings },
+    { label: "Settings, Telegram & SEO", href: "/admin/settings", icon: Settings },
   ];
 
   return (
